@@ -11,6 +11,25 @@ Arguments that make every tool touch the canary items.
 */
 const CALLS: Readonly<Record<string, unknown>> = {
   vault_status: {},
+  sync_vault: {},
+  browse_items: { view: 'active' },
+  rename_folder: { folder_id: 'folder-work', name: 'Renamed' },
+  delete_folder: { folder_id: 'folder-work', confirm_name: 'Work' },
+  create_collection: { organization_id: 'org-acme', name: 'Demo' },
+  rename_collection: {
+    collection_id: 'collection-infra',
+    expected_name: 'Infrastructure',
+    name: 'Demo',
+  },
+  delete_collection: { collection_id: 'collection-1', confirm_name: 'Seed', confirmed_empty: true },
+  set_item_collections: {
+    item_id: 'item-login',
+    expected_collection_ids: ['collection-infra'],
+    collection_ids: ['collection-infra'],
+    confirm_sharing_change: true,
+  },
+  archive_item: { item_id: 'item-card' },
+  restore_item: { item_id: 'item-trashed' },
   search_items: { include_trash: true },
   get_item: { item_id: 'item-login' },
   list_folders: {},
@@ -49,6 +68,12 @@ describe('MCP-9 secret containment', () => {
     async (name) => {
       const { app, verifier } = createTestApp({ config: WRITABLE });
       const token = verifier.issue({ scopes: [...SCOPES] });
+      await callTool(
+        app,
+        'create_collection',
+        { organization_id: 'org-acme', name: 'Seed' },
+        { token },
+      );
       const outcome = await callTool(app, name, CALLS[name], { token });
       expect(outcome.status).toBe(200);
       expect(outcome.isError).toBe(false);

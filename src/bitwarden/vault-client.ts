@@ -7,6 +7,7 @@ import { fail, ok, type Result } from '../result.ts';
 
 import { type BwServeApi, vaultError } from './api.ts';
 import { itemTypeOf, secretFromItem, summariseItem } from './items.ts';
+import { manage } from './management.ts';
 import {
   DEFAULT_SERVER_URL,
   fieldPath,
@@ -29,12 +30,12 @@ import {
 } from './types.ts';
 import { createFolder, createItem, moveItem, trashItem, updateItem } from './writes.ts';
 
-import type { Clock } from './clock.ts';
 import type {
   Collection,
   Folder,
   ItemPatch,
   ItemSummary,
+  ManagementChange,
   NewItem,
   PassphraseOptions,
   PasswordOptions,
@@ -46,6 +47,7 @@ import type {
   VaultResult,
   VaultStatus,
 } from '../vault/client.ts';
+import type { Clock } from './clock.ts';
 
 const TOTP_PERIOD_SECONDS = 30;
 
@@ -267,6 +269,9 @@ export class BwServeVaultClient implements VaultClient {
     return moveItem({ api: this.#api, clock: this.#clock }, id, collection);
   }
 
+  manage(change: ManagementChange): VaultResult<string> {
+    return manage(this.#api, change);
+  }
   createFolder(name: string): VaultResult<Folder> {
     return createFolder(this.#api, name);
   }

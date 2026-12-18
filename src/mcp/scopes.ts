@@ -24,6 +24,16 @@ export const TOOL_NAMES = [
   'move_item_to_collection',
   'trash_item',
   'create_folder',
+  'sync_vault',
+  'browse_items',
+  'rename_folder',
+  'delete_folder',
+  'create_collection',
+  'rename_collection',
+  'delete_collection',
+  'set_item_collections',
+  'archive_item',
+  'restore_item',
 ] as const;
 
 export type ToolName = (typeof TOOL_NAMES)[number];
@@ -42,6 +52,16 @@ export const TOOL_SCOPES: Readonly<Record<ToolName, Scope>> = {
   move_item_to_collection: 'vault:write',
   trash_item: 'vault:write',
   create_folder: 'vault:write',
+  sync_vault: 'vault:read',
+  browse_items: 'vault:read',
+  rename_folder: 'vault:write',
+  delete_folder: 'vault:write',
+  create_collection: 'vault:write',
+  rename_collection: 'vault:write',
+  delete_collection: 'vault:write',
+  set_item_collections: 'vault:write',
+  archive_item: 'vault:write',
+  restore_item: 'vault:write',
 };
 
 export function isToolName(value: string): value is ToolName {

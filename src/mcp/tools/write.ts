@@ -16,6 +16,7 @@ import {
   WRITE,
 } from './definition.ts';
 import { DEFAULT_PASSWORD_LENGTH } from './generate.ts';
+import { writableItem } from './manage.ts';
 import { collectionIdSchema, writableCollection } from './organization.ts';
 import { folderSchema, itemIdSchema, itemSummarySchema, toItemSummaryOutput } from './schemas.ts';
 
@@ -215,7 +216,13 @@ const updateInput = z.strictObject({
   ...fieldInputs,
 });
 
-const runUpdateItem: ToolRun<typeof updateInput, typeof itemOutput> = async (vault, input) => {
+const runUpdateItem: ToolRun<typeof updateInput, typeof itemOutput> = async (
+  vault,
+  input,
+  settings,
+) => {
+  const target = await writableItem(vault, input.item_id, settings);
+  if (!target.ok) return target;
   const password = await resolvePassword(vault, input);
   if (!password.ok) {
     return password;
@@ -245,7 +252,7 @@ export const toolUpdateItem: Tool = defineTool({
     'rename_fields renames fields keeping their values, remove_fields deletes fields; a ' +
     'non-empty hidden value in set_fields also needs vault:reveal. Returns the updated summary, ' +
     'never secret values.',
-  annotations: { ...WRITE, title: 'Update item' },
+  annotations: { ...WRITE, destructiveHint: true, title: 'Update item' },
   inputSchema: updateInput,
   outputSchema: itemOutput,
   auditReference: (input) => ({ itemId: input.item_id }),
@@ -255,7 +262,13 @@ export const toolUpdateItem: Tool = defineTool({
 const trashInput = z.strictObject({ item_id: itemIdSchema });
 const trashOutput = z.strictObject({ item_id: z.string(), trashed: z.literal(true) });
 
-const runTrashItem: ToolRun<typeof trashInput, typeof trashOutput> = async (vault, input) => {
+const runTrashItem: ToolRun<typeof trashInput, typeof trashOutput> = async (
+  vault,
+  input,
+  settings,
+) => {
+  const target = await writableItem(vault, input.item_id, settings);
+  if (!target.ok) return target;
   const result = await vault.trashItem(input.item_id);
   return result.ok ? ok({ item_id: input.item_id, trashed: true as const }) : result;
 };

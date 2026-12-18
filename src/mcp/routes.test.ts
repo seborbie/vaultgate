@@ -43,6 +43,8 @@ describe('POST /mcp protocol surface', () => {
       'get_item',
       'list_folders',
       'list_collections',
+      'sync_vault',
+      'browse_items',
     ]);
     const everything = verifier.issue({ scopes: ALL });
     expect(await listToolNames(app, { token: everything })).toStrictEqual([...TOOL_NAMES]);

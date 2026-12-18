@@ -21,7 +21,15 @@ import { TOOL_NAMES } from '../scopes.ts';
 import { LIST_TARGETS_ANNOTATIONS } from './actions.ts';
 
 const MODERN = { protocolVersion: MODERN_PROTOCOL_VERSION } as const;
-const READ_TOOLS = ['vault_status', 'search_items', 'get_item', 'list_folders', 'list_collections'];
+const READ_TOOLS = [
+  'vault_status',
+  'search_items',
+  'get_item',
+  'list_folders',
+  'list_collections',
+  'sync_vault',
+  'browse_items',
+];
 
 interface ListedTool {
   readonly name: string;

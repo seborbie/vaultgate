@@ -1,4 +1,5 @@
 import { toolGeneratePassphrase, toolGeneratePassword } from './generate.ts';
+import { managementTools } from './manage.ts';
 import { toolMoveItemToCollection } from './organization.ts';
 import {
   toolGetItem,
@@ -29,4 +30,5 @@ export const ALL_TOOLS: readonly Tool[] = [
   toolMoveItemToCollection,
   toolTrashItem,
   toolCreateFolder,
+  ...managementTools,
 ];

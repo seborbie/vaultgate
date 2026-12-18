@@ -53,6 +53,7 @@ export interface SearchQuery {
   readonly collectionId?: string;
   readonly url?: string;
   readonly includeTrash?: boolean;
+  readonly archived?: boolean;
   /**
   Hard-capped by the caller (MCP-5 uses 50).
   */
@@ -190,7 +191,21 @@ export class VaultError extends Error {
 
 export type VaultResult<T> = Promise<Result<T, VaultError>>;
 
+export type ManagementChange =
+  | { kind: 'rename_folder' | 'create_collection'; id: string; name: string }
+  | { kind: 'delete_folder' | 'archive_item' | 'restore_item'; id: string }
+  | {
+      kind: 'rename_collection';
+      id: string;
+      organizationId: string;
+      expectedName: string;
+      name: string;
+    }
+  | { kind: 'delete_collection'; id: string; organizationId: string; expectedName: string }
+  | { kind: 'set_item_collections'; id: string; ids: string[] };
+
 export interface VaultClient {
+  manage(change: ManagementChange): VaultResult<string>;
   status(): VaultResult<VaultStatus>;
   sync(): VaultResult<void>;
   searchItems(query: SearchQuery): VaultResult<readonly ItemSummary[]>;

@@ -19,7 +19,15 @@ import { insufficientScopeChallenge } from './challenges.ts';
 import { TOOL_NAMES } from './scopes.ts';
 
 const ALL = [...SCOPES];
-const READ_TOOLS = ['vault_status', 'search_items', 'get_item', 'list_folders', 'list_collections'];
+const READ_TOOLS = [
+  'vault_status',
+  'search_items',
+  'get_item',
+  'list_folders',
+  'list_collections',
+  'sync_vault',
+  'browse_items',
+];
 
 /**
 The first message of a session: `initialize` on the 2025 format, `server/discover` on 2026-07-28.

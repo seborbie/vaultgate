@@ -98,7 +98,7 @@ export const toolMoveItemToCollection: Tool = defineTool({
     "policy_denied when the operator does not let items be written into the collection's " +
     'organisation, item_in_organization when the item is already in one, and item_in_trash ' +
     'for a trashed item. A moved item cannot be moved back with vaultgate.',
-  annotations: { ...WRITE, title: 'Move item to collection' },
+  annotations: { ...WRITE, destructiveHint: true, title: 'Move item to collection' },
   inputSchema: moveInput,
   outputSchema: moveOutput,
   auditReference: (input) => ({ itemId: input.item_id }),

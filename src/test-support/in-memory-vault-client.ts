@@ -4,6 +4,7 @@ import {
   type Folder,
   type ItemPatch,
   type ItemSummary,
+  type ManagementChange,
   type NewItem,
   type PassphraseOptions,
   type PasswordOptions,
@@ -39,9 +40,10 @@ import {
  * fixture vault with deterministic ids, clock and generated secrets.
  */
 export class InMemoryVaultClient implements VaultClient {
+  readonly #archived = new Set<string>();
   readonly #items = new Map<string, StoredItem>();
   readonly #folders: Folder[] = [...FIXTURE_FOLDERS];
-  readonly #collections: readonly Collection[] = [...FIXTURE_COLLECTIONS];
+  readonly #collections: Collection[] = [...FIXTURE_COLLECTIONS];
   #forcedError: VaultError | null = null;
   #sequence = 0;
 
@@ -51,6 +53,38 @@ export class InMemoryVaultClient implements VaultClient {
     }
   }
 
+  #manageShared(change: ManagementChange): VaultResult<string> {
+    const { kind, id } = change;
+    if (kind === 'rename_collection' || kind === 'delete_collection') {
+      const index = this.#collections.findIndex((c) => c.id === id);
+      if (index === -1) return this.#notFound(id);
+      if (kind === 'delete_collection') this.#collections.splice(index, 1);
+      else
+        this.#collections[index] = { id, name: change.name, organizationId: change.organizationId };
+    } else {
+      const r = this.#items.get(id);
+      if (!r) return this.#notFound(id);
+      switch (kind) {
+        case 'archive_item': {
+          this.#archived.add(id);
+          break;
+        }
+        case 'restore_item': {
+          this.#archived.delete(id);
+          this.#items.set(id, { ...r, summary: { ...r.summary, deletedDate: null } });
+          break;
+        }
+        case 'set_item_collections': {
+          this.#items.set(id, { ...r, summary: { ...r.summary, collectionIds: change.ids } });
+          break;
+        }
+        default: {
+          return this.#notFound(id);
+        }
+      }
+    }
+    return this.#respond(id);
+  }
   #respond<T>(value: T): Promise<Result<T, VaultError>> {
     return Promise.resolve(this.#forcedError === null ? ok(value) : fail(this.#forcedError));
   }
@@ -94,7 +128,10 @@ export class InMemoryVaultClient implements VaultClient {
     const predicates = predicatesFor(query);
     const matches: ItemSummary[] = [];
     for (const { summary } of this.#items.values()) {
-      if (predicates.every((predicate) => predicate(summary))) {
+      if (
+        this.#archived.has(summary.id) === (query.archived ?? false) &&
+        predicates.every((predicate) => predicate(summary))
+      ) {
         matches.push(summary);
       }
     }
@@ -224,6 +261,22 @@ export class InMemoryVaultClient implements VaultClient {
     return this.#respond(summary);
   }
 
+  manage(change: ManagementChange): VaultResult<string> {
+    const { id, kind } = change;
+    if (kind === 'create_collection') {
+      const created = 'collection-' + String(++this.#sequence);
+      this.#collections.push({ id: created, name: change.name, organizationId: id });
+      return this.#respond(created);
+    }
+    if (kind === 'delete_folder' || kind === 'rename_folder') {
+      const index = this.#folders.findIndex((f) => f.id === id);
+      if (index === -1) return this.#notFound(id);
+      if (kind === 'delete_folder') this.#folders.splice(index, 1);
+      else if (change.kind === 'rename_folder') this.#folders[index] = { id, name: change.name };
+      return this.#respond(id);
+    }
+    return this.#manageShared(change);
+  }
   createFolder(name: string): VaultResult<Folder> {
     this.#sequence += 1;
     const folder = { id: `folder-new-${this.#sequence}`, name };

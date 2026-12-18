@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { InMemoryVaultClient } from '../../test-support/in-memory-vault-client.ts';
 import { unwrapOk } from '../../test-support/result.ts';
-import { failureCode, runOk } from '../../test-support/run-tool.ts';
+import { failureCode as checkFailure, runOk as checkOk } from '../../test-support/run-tool.ts';
 import { CANARY } from '../../test-support/vault-fixture.ts';
 import { VaultError } from '../../vault/client.ts';
 
 import { toolCreateFolder, toolCreateItem, toolTrashItem, toolUpdateItem } from './write.ts';
 
+const fixtureSettings = { writeOrganizations: ['org-acme'] };
+const runOk = (...parameters: Parameters<typeof checkOk>) =>
+  checkOk(parameters[0], parameters[1], parameters[2], fixtureSettings);
+const failureCode = (...parameters: Parameters<typeof checkFailure>) =>
+  checkFailure(parameters[0], parameters[1], parameters[2], fixtureSettings);
 const GENERATED = 'Aa1!'.repeat(6);
 const LOGIN = { type: 'login', name: 'x' };
 
