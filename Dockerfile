@@ -82,6 +82,8 @@ COPY --from=bw /opt/bw/bw /usr/local/bin/bw
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
+# Keep runtime files readable by the unprivileged user even with a restrictive build umask.
+RUN chmod -R a+rX /app/dist /app/node_modules /app/package.json
 USER 10001:10001
 VOLUME /data
 ENV VAULTGATE_HOST=0.0.0.0 \
