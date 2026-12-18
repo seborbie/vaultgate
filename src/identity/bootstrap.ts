@@ -45,7 +45,11 @@ export function createBootstrap(dependencies: BootstrapDependencies): Bootstrap 
       minted.done = true;
       const token = presetToken ?? random(TOKEN_BYTES).toString('base64url');
       bootstrapTokens.insert(hashBootstrapToken(token), clock() + BOOTSTRAP_TOKEN_TTL_MS);
-      logger.info(`Open ${publicUrl}/setup?token=${token} to create the operator account`);
+      if (presetToken === undefined) {
+        logger.info(`Open ${publicUrl}/setup?token=${token} to create the operator account`);
+      } else {
+        logger.info('Use the configured bootstrap token to create the operator account');
+      }
     },
     isTokenUsable: (token) =>
       token !== undefined && bootstrapTokens.isUsable(hashBootstrapToken(token), clock()),

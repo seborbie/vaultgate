@@ -27,6 +27,8 @@ replaced by `[set]` or `[unset]`. It is the first thing to read when something i
 
 ## 1. Find the bootstrap URL
 
+When a bootstrap token is preset, its value is withheld from logs. Use the configured token at the setup URL below. The automatic link is logged only when no preset is supplied.
+
 With no operator account, start-up logs exactly one line of the form:
 
 ```text

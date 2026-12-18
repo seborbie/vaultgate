@@ -188,6 +188,23 @@ describe('POST /mcp scope gate and rate limit', () => {
 });
 
 describe('POST /mcp audit', () => {
+  it('withholds secret output when the audit sink rejects a disclosure', async () => {
+    const { app, verifier, audit } = createTestApp();
+    const token = verifier.issue({ scopes: ['vault:read', 'vault:reveal'] });
+    audit.record = () => {
+      throw new Error('Audit unavailable');
+    };
+    const result = await callTool(
+      app,
+      'get_secret',
+      { item_id: 'item-login', field: 'password' },
+      { token },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+    expect(CANARIES.some((value) => result.text.includes(value))).toBe(false);
+  });
+
   it('MCP-13 records one event per call with identity, outcome, item, field, duration and source', async () => {
     const { app, verifier, audit } = createTestApp();
     const token = verifier.issue({

@@ -68,8 +68,8 @@ function toRow(event: AuditEvent, id: string, at: number): Parameters {
  * request. Only the schema's columns are written, so nothing outside the
  * event shape can reach the row. Rows are never updated or deleted here:
  * retention (STORE-6) is the store's maintenance task, nothing else touches
- * them (MCP-15). A failed write is logged and swallowed; the audited request
- * must not fail because its trail did.
+ * them (MCP-15). A successful secret reveal must be recorded before its result
+ * leaves the server. Other events remain best effort.
  */
 export class StoreAuditSink implements AuditSink {
   readonly #dependencies: StoreAuditSinkDependencies;
@@ -87,6 +87,9 @@ export class StoreAuditSink implements AuditSink {
         { err: error, category: event.category, action: event.action },
         'audit event was not recorded',
       );
+      if (event.category === 'mcp' && event.action === 'get_secret' && event.outcome === 'ok') {
+        throw new Error('Secret withheld because the audit log is unavailable');
+      }
     }
   }
 }

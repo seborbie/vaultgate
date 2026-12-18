@@ -130,13 +130,21 @@ describe('StoreAuditSink', () => {
     expect(JSON.stringify(rows(database)) + JSON.stringify(lines())).not.toContain(CANARY);
   });
 
-  it('logs and continues when the row cannot be written', () => {
+  it('keeps non-disclosure events best effort when the store fails', () => {
+    const database = openTestDatabase();
+    const { audit } = sink(database);
+    database.exec('DROP TABLE audit_events');
+    expect(() => audit.record({ ...FULL_EVENT, action: 'list_folders' })).not.toThrow();
+    expect(() => audit.record({ ...FULL_EVENT, outcome: 'denied' })).not.toThrow();
+  });
+
+  it('withholds a successful reveal when its audit row cannot be written', () => {
     const database = openTestDatabase();
     const { audit, lines } = sink(database);
     database.exec('DROP TABLE audit_events');
     expect(() => {
       audit.record(FULL_EVENT);
-    }).not.toThrow();
+    }).toThrow('Secret withheld because the audit log is unavailable');
     expect(lines()).toHaveLength(1);
     expect(lines()[0]).toMatchObject({
       level: 50,

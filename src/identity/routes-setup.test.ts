@@ -37,7 +37,7 @@ describe('bootstrap', () => {
     const preset = 'preset-'.repeat(3);
     const harness = createHarness({ bootstrapToken: preset });
     harness.identity.bootstrap.ensureToken();
-    expect(harness.setupToken()).toBe(preset);
+    expect(JSON.stringify(harness.logged())).not.toContain(preset);
     expect(harness.identity.bootstrap.isTokenUsable(preset)).toBe(true);
     expect(harness.identity.bootstrap.isTokenUsable(undefined)).toBe(false);
   });

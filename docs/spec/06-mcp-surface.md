@@ -137,6 +137,7 @@ join this surface only on a deployment that enables the layer, for tokens with a
   item id if any, field name for `get_secret`, duration in ms, request id, source IP. Never the
   arguments or results. `move_item_to_collection` records its item id like `update_item` and
   `trash_item`.
+  A successful get_secret result must be withheld if its audit insert fails.
 - **MCP-14** Authorization events are audited too: login success/failure, consent granted/denied,
   token issued/refreshed/revoked, client registered, recovery code used, bootstrap consumed.
 - **MCP-15** Audit rows are append-only from the application's point of view (no update/delete

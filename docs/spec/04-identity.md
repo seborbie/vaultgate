@@ -12,7 +12,7 @@ added without touching the OAuth layer (see `PLAN.md`).
   `Open ${PUBLIC_URL}/setup?token=… to create the operator account`. The token is logged at
   `info` level and never again; a restart mints a new one.
 - **ID-2** `VAULTGATE_BOOTSTRAP_TOKEN` MAY preset the token (for automated installs). It is
-  consumed on first use like a generated one.
+  consumed on first use like a generated one. Preset tokens are never logged.
 - **ID-3** `GET /setup` without a valid token renders a generic page with no hint of validity.
   `POST /setup` with a valid token, an e-mail address, a password passing ID-5 and a verified
   TOTP code creates the operator, invalidates the token, issues 8 recovery codes (shown once),
