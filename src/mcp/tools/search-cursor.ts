@@ -13,6 +13,7 @@ const CURSOR_VERSION = 1;
 The search a cursor belongs to; a cursor is refused with any other search.
 */
 export interface SearchFilters {
+  readonly passkeys_only?: boolean | undefined;
   readonly query: string | null;
   readonly type: string | null;
   readonly folder_id: string | null;
@@ -25,6 +26,7 @@ const cursorSchema = z.strictObject({
   v: z.literal(CURSOR_VERSION),
   after: z.string().min(1),
   filters: z.strictObject({
+    passkeys_only: z.boolean().optional(),
     query: z.string().nullable(),
     type: z.string().nullable(),
     folder_id: z.string().nullable(),
@@ -69,6 +71,7 @@ export function decodeCursor(cursor: string, filters: SearchFilters): string | u
 
 function isSameSearch(left: SearchFilters, right: SearchFilters): boolean {
   return (
+    left.passkeys_only === right.passkeys_only &&
     left.query === right.query &&
     left.type === right.type &&
     left.folder_id === right.folder_id &&

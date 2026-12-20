@@ -103,6 +103,8 @@ describe('search_items', () => {
       username: 'alice@example.com',
       uris: ['https://app.example.com/login'],
       has_password: true,
+      has_passkey: null,
+      passkey_rp_ids: [],
       has_totp: true,
     });
     expect(JSON.stringify(output)).not.toContain('CANARY');
@@ -236,5 +238,39 @@ describe('list_folders and list_collections', () => {
   it('VAULT-5 map a vault failure', async () => {
     expect(await failureCode(toolListFolders, downVault(), {})).toBe('vault_unavailable');
     expect(await failureCode(toolListCollections, downVault(), {})).toBe('vault_unavailable');
+  });
+});
+
+describe('browser passkey handoff', () => {
+  it('requires a shared login, a reported RP and an exact saved HTTPS origin', async () => {
+    const row = FIXTURE_ITEMS[0];
+    if (!row?.summary.login) throw Error('login fixture required');
+    const login = { ...row.summary.login, passkeyRpIds: ['example.com'] };
+    const shared = { ...row, summary: { ...row.summary, collectionIds: ['shared'], login } };
+    const vault = new InMemoryVaultClient([shared]);
+    const query = (origin: string) =>
+      runOk(toolGetItem, vault, { item_id: row.summary.id, passkey_origin: origin });
+    expect(await searchIds(vault, { passkeys_only: true })).toEqual([row.summary.id]);
+    expect(await searchIds(new InMemoryVaultClient(), { passkeys_only: true })).toEqual([]);
+    expect((await query('https://app.example.com'))['passkey_handoff']).toBe('browser_required');
+    for (const bad of [
+      'http://app.example.com',
+      'https://example.com',
+      'https://app.example.com.evil.test',
+      'https://app.example.com/login',
+    ]) {
+      expect((await query(bad))['passkey_handoff']).toBe('unavailable');
+    }
+    const personal = new InMemoryVaultClient([
+      { ...shared, summary: { ...shared.summary, collectionIds: [] } },
+    ]);
+    expect(
+      (
+        await runOk(toolGetItem, personal, {
+          item_id: row.summary.id,
+          passkey_origin: 'https://app.example.com',
+        })
+      )['passkey_handoff'],
+    ).toBe('unavailable');
   });
 });

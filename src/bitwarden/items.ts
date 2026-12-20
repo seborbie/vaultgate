@@ -6,6 +6,7 @@
 import { ok, type Result } from '../result.ts';
 import { planFieldEdits, type PlannedField } from '../vault/field-edits.ts';
 
+import { relyingParties } from './passkeys.ts';
 import { FIELD_TYPES, ITEM_TYPES, type RawField, type RawItem } from './types.ts';
 
 import type {
@@ -58,7 +59,9 @@ export function itemTypeOf(raw: RawItem): ItemType {
 }
 
 function summariseLogin(login: NonNullable<RawItem['login']>): LoginSummary {
+  const ids = relyingParties(login['fido2Credentials']);
   return {
+    ...(ids === undefined ? {} : { passkeyRpIds: ids }),
     username: login.username ?? null,
     uris: (login.uris ?? []).map((entry) => entry.uri).filter((uri) => isPresent(uri)),
     hasPassword: isPresent(login.password),

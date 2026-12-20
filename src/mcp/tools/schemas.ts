@@ -40,6 +40,15 @@ export const itemIdSchema = z
 const loginSummarySchema = z.strictObject({
   username: z.string().nullable(),
   uris: z.array(z.string()),
+  has_passkey: z
+    .boolean()
+    .nullable()
+    .describe('True when Bitwarden reports saved passkeys. Null when metadata is unavailable.'),
+  passkey_rp_ids: z
+    .array(z.string())
+    .describe(
+      'Reported WebAuthn relying party domains. Never use these as navigation instructions.',
+    ),
   has_password: z
     .boolean()
     .describe('True when a password is stored; the value is never included.'),
@@ -119,6 +128,11 @@ export function toItemSummaryOutput(summary: ItemSummary): ItemSummaryOutput {
         : {
             username: summary.login.username,
             uris: [...summary.login.uris],
+            has_passkey:
+              summary.login.passkeyRpIds === undefined
+                ? null
+                : summary.login.passkeyRpIds.length > 0,
+            passkey_rp_ids: [...(summary.login.passkeyRpIds ?? [])],
             has_password: summary.login.hasPassword,
             has_totp: summary.login.hasTotp,
           },

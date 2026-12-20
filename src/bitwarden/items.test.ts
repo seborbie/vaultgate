@@ -154,3 +154,30 @@ describe('secretFromItem', () => {
     expect(secretFromItem(login, { kind: 'notes' })).toBeUndefined();
   });
 });
+
+describe('passkey discovery', () => {
+  it('returns only deduplicated RP domains, retaining the original fields for edits', () => {
+    const credential = {
+      rpId: 'Example.com',
+      keyValue: 'CANARY-KEY',
+      credentialId: 'CANARY-ID',
+      userHandle: 'CANARY-USER',
+    };
+    const item = itemSchema.parse({
+      ...raw(FIXTURE_IDS.login),
+      login: { fido2Credentials: [credential, credential] },
+    });
+    const summary = summariseItem(item);
+    expect(summary.login?.passkeyRpIds).toEqual(['example.com']);
+    expect(JSON.stringify(summary.login)).not.toContain('CANARY');
+    expect(item.login?.['fido2Credentials']).toEqual([credential, credential]);
+  });
+  it('distinguishes unreported, malformed and empty inventory', () => {
+    const lookup = (fido2Credentials: unknown) =>
+      summariseItem(itemSchema.parse({ ...raw(FIXTURE_IDS.login), login: { fido2Credentials } }))
+        .login?.passkeyRpIds;
+    expect(lookup(undefined)).toBeUndefined();
+    expect(lookup([{ rpId: 'https://example.com/path' }])).toBeUndefined();
+    expect(lookup([])).toEqual([]);
+  });
+});

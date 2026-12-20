@@ -45,6 +45,8 @@ describe('create_item', () => {
         username: 'bob',
         uris: ['https://new.example'],
         has_password: true,
+        has_passkey: null,
+        passkey_rp_ids: [],
         has_totp: false,
       },
     });

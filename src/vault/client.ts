@@ -26,6 +26,7 @@ export interface LoginSummary {
   readonly uris: readonly string[];
   readonly hasPassword: boolean;
   readonly hasTotp: boolean;
+  readonly passkeyRpIds?: readonly string[];
 }
 
 /**

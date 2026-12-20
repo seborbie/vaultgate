@@ -69,6 +69,10 @@ export const toolVaultStatus: Tool = defineTool({
 });
 
 const searchInput = z.strictObject({
+  passkeys_only: z
+    .boolean()
+    .default(false)
+    .describe('Only logins with reported passkey metadata. Unknowns are excluded.'),
   query: z.string().optional().describe('Free-text search; omit to filter only.'),
   type: itemTypeSchema.optional(),
   folder_id: z.string().optional(),
@@ -105,6 +109,7 @@ const searchOutput = z.strictObject({
 
 function filtersOf(input: z.output<typeof searchInput>): SearchFilters {
   return {
+    ...(input.passkeys_only ? { passkeys_only: true } : {}),
     query: input.query ?? null,
     type: input.type ?? null,
     folder_id: input.folder_id ?? null,
@@ -146,6 +151,7 @@ const runSearchItems: ToolRun<typeof searchInput, typeof searchOutput> = async (
     return result;
   }
   const ordered = result.value
+    .filter((item) => !input.passkeys_only || (item.login?.passkeyRpIds?.length ?? 0) > 0)
     .filter((item) => after === undefined || compareIds(item.id, after) > 0)
     .toSorted((left, right) => compareIds(left.id, right.id));
   const page = ordered.slice(0, input.limit);
@@ -161,7 +167,7 @@ const runSearchItems: ToolRun<typeof searchInput, typeof searchOutput> = async (
 export const toolSearchItems: Tool = defineTool({
   name: 'search_items',
   description:
-    'Finds vault items by free text (matched against name, username and URIs) with optional filters, ' +
+    'Use passkeys_only for passkey discovery. Finds vault items by free text (matched against name, username and URIs) with optional filters, ' +
     'ordered by item id. Returns one page of item summaries (50 by default, at most 100): id, name, ' +
     'type, username, URIs, folder, favourite flag, revision date and custom field names, with the ' +
     'values of non-secret text fields. Never returns passwords, notes or other secret values; use ' +
@@ -176,7 +182,32 @@ export const toolSearchItems: Tool = defineTool({
 
 const presence = z.strictObject({ present: z.boolean() });
 
-const itemLookupInput = z.strictObject({ item_id: itemIdSchema });
+const itemLookupInput = z.strictObject({
+  item_id: itemIdSchema,
+  passkey_origin: z
+    .string()
+    .max(300)
+    .optional()
+    .describe(
+      'Exact trusted HTTPS origin for a browser passkey handoff. Never send a challenge or assertion.',
+    ),
+});
+function matchesOrigin(uri: string, origin: string): boolean {
+  try {
+    const parsed = new URL(uri);
+    return (
+      parsed.protocol === 'https:' &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.port &&
+      parsed.origin === origin &&
+      uri.startsWith(origin) &&
+      ['', '/', '?', '#'].includes(uri.charAt(origin.length))
+    );
+  } catch {
+    return false;
+  }
+}
 
 const secretsPresence = z.strictObject({
   password: presence,
@@ -197,7 +228,11 @@ const secretsPresence = z.strictObject({
     ),
 });
 
-const itemLookupOutput = z.strictObject({ item: itemSummarySchema, secrets: secretsPresence });
+const itemLookupOutput = z.strictObject({
+  item: itemSummarySchema,
+  secrets: secretsPresence,
+  passkey_handoff: z.enum(['browser_required', 'unavailable']).optional(),
+});
 
 const runGetItem: ToolRun<typeof itemLookupInput, typeof itemLookupOutput> = async (
   vault,
@@ -210,6 +245,22 @@ const runGetItem: ToolRun<typeof itemLookupInput, typeof itemLookupOutput> = asy
   const item = result.value;
   const hiddenFields = item.customFields.filter((field) => field.kind === 'hidden');
   return ok({
+    ...(input.passkey_origin === undefined
+      ? {}
+      : {
+          passkey_handoff:
+            item.deletedDate === null &&
+            item.type === 'login' &&
+            item.collectionIds.length > 0 &&
+            item.login?.uris.some((uri) => matchesOrigin(uri, input.passkey_origin ?? '')) &&
+            item.login.passkeyRpIds?.some(
+              (rp) =>
+                input.passkey_origin === 'https://' + rp ||
+                input.passkey_origin?.endsWith('.' + rp),
+            )
+              ? ('browser_required' as const)
+              : ('unavailable' as const),
+        }),
     item: toItemSummaryOutput(item),
     secrets: {
       password: { present: item.login?.hasPassword ?? false },
@@ -229,7 +280,7 @@ const runGetItem: ToolRun<typeof itemLookupInput, typeof itemLookupOutput> = asy
 export const toolGetItem: Tool = defineTool({
   name: 'get_item',
   description:
-    'Returns one item’s metadata by id: name, type, username, URIs, folder, collections, ' +
+    'For shared passkeys supply passkey_origin to check browser handoff eligibility. The browser and authenticator must verify the RP and complete WebAuthn. Returns one item’s metadata by id: name, type, username, URIs, folder, collections, ' +
     'favourite flag, dates and custom field names. Secret fields (password, TOTP, notes, card ' +
     'number and code, identity fields, SSH private key, hidden custom fields, and text custom ' +
     'fields whose names or values look secret) are reported only as present or absent; call ' +
